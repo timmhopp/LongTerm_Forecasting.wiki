@@ -4,4 +4,4 @@ The repository contains code to my Master Thesis project on predicting long-term
 
 # Model Structure
 
- ![alt](/figures/model_structure.drawio.png)
+ ![alt](./figures/model_structure.drawio.png)
