@@ -63,7 +63,7 @@ with learnable weights $\boldsymbol{W}_1 \in \mathbb{R}^{(2H)\times (n+1)H}$ and
 
 $z_2 = \boldsymbol{W}_2 z_1^{\text{ReLU}} + b_2$
 
-With learnable weights $\boldsymbol{W}_2$ of shape $\mathbb{R}^{(N\cdot N) \times (2H)}$ and bias $b_2 \in \mathbb{R}^{N\cdot N}$, the result is a flattened $ N \times N $ -shaped OD matrix. By applying reshape, the resulting $ Z_{OD}=reshape(z_2) \in \mathbb{R}^{N \times N} $ is transformed into the original matrix shape.  
+With learnable weights $ \boldsymbol{W}_2 $ of shape $ \mathbb{R}^{(N\cdot N) \times (2H)} $ and bias $ b_2 \in \mathbb{R}^{N\cdot N} $, the result is a flattened $ N \times N $ -shaped OD matrix. By applying reshape, the resulting $ Z_{OD}=reshape(z_2) \in \mathbb{R}^{N \times N} $ is transformed into the original matrix shape.  
 To capture local spatial interactions and apply smoothness, a 3x3 convolution kernel is applied on the derived matrix. This helps to capture additional local spatial correlations and smoother OD predictions. A 3x3 kernel is the minimal possible kernel size to capture spatial information on a local level. It was started with a padding factor of $1$ to retain the structure of the matrix $N\times N$. Applying the kernel returns a prediction matrix $ \hat{Y}^{conv}\in \mathbb{R}^{N\times N} $.\newline
 To enforce non-negative values, $ Softplus(x) = \log(1+e^x) $ was applied to $\hat{Y}^{conv}$. The resulting $ \hat{Y} \in \mathbb{R}^{N \times N} $ is the predicted $ OD_{t+1} $ and final output of the model.
 
