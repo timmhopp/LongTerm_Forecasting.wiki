@@ -2,6 +2,7 @@
 
 The repository contains code to my Master Thesis project on predicting long-term traffic. The model combines a Graph Attention Network (GAT) with a two branch temporal learning structure, splitting Short- and Long-Term predictions between multiple Graph Recurrent Units (GRUs) and a Long Short-Term Memory (LSTM) RNN. Temporal Attention modules are used for refined learning of patterns over time. The model takes windows of data up to $t$ and predicts a single matrix $OD_{t+h}$ at horizon length $h$. This is a novel approach, as predictions of similarly long time spans are absent from literature.
 
+Spatio-temporal patterns are learned on a graph structure. Traffic is modeled as weighted edges between fixed graph verteces derived from geographic structure of the area of interest. The graph is then processed as $G = (V,E_t,A)$, where $V$ are the verteces, $E_t$ the amount of traffic, and $A$ the adjacency matrix for the verteces.
 # Model Structure
 
 The model consists of 
@@ -14,3 +15,40 @@ OD matrices are loaded from the tensor, each representing network traffic within
 
 ![](https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/model_structure.drawio.png)
 
+## Temporal Learning
+
+![](https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/long_term_module.png)
+
+The Long-Term Branch receives the spatial encodings from the GAT and aggregates them, and transforms them into a single vector for each time step through mean pooling. A LSTM is trained to learn daily patterns by processing a full day's data. The temporal embeddings are then forwarded for temporal attention learning.
+
+![](https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/short_term_module.png)
+
+Modules of the Short-Term Branch follow the same logic but the LSTM is substituted with a GRU. Additionally, as temporal patterns are learned on smaller scales, multiple modules are used. Each unit takes a subset of the daily data and is trained on it. Data is fed into the model in such a way, that GRUs receive the exact same subsets of each day to focus learning on specific hours.
+
+## Temporal Attention
+
+After processing the data windows, both the LSTM and GRU return temporal sequences $\{h_\tau\}_\tau^T$ containing hidden states for $h_\tau \in \mathbb{R}^H$ with $\tau = t-W_{long/short+1},\ldots,t$. To identify the most relevant information on temporal changes and reduce noise, temporal attention is calculated by assigning learnable weights to hidden states. Each $h_\tau$ is projected into attention space via
+
+\[
+u_\tau = \tanh(W_h h_\tau + b_h) \in \mathbb{R}^H
+\]
+
+where $W_h$ are the learnable weights to identify importance. Bias is denoted as $b_h$. Hidden state relevance is then measured by calculating a temporal attention score by multiplying $u_{\tau}$ with a transposed learnable attention vector $v^\top$
+
+\[
+e_\tau = v^\top u_\tau \in \mathbb{R}
+\]
+
+Attention scores are then normalized by 
+
+\[
+\alpha_\tau = \frac{\exp(e_\tau)}{\sum_{k=1}^{T}\exp(e_k)}\in \mathbb{R}
+\]
+and context vectors calculated and returned as 
+
+\[
+c=\sum_{\tau = 1}^{T} \alpha_\tau h_\tau \in \mathbb{R}^H
+\]
+
+If $n$-many short-term modules are used, the context vectors are additionally concatenated as $c^{short} = [c^{short_0},\ldots,c^{short_n}] \in \mathbb{R}^{nH}$.\newline
+Before passing the learned spatio-temporal patterns from hidden states to the decoder, long-term and short-term contexts are fused into a single vector $c^{fuse}=[c^{long},c^{short}]\in \mathbb{R}^{(n+1)H}$.
