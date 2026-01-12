@@ -84,7 +84,7 @@ The model was tested on [TLC Taxi Data for NYC](https://www.nyc.gov/site/tlc/abo
 
 <p float="left">
   <img src="https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/manhattan.png" width="49%" />
-  <img src="[/img2.png](https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/supernodes.png)" width="49%" /> 
+  <img src="https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/supernodes.png" width="49%" /> 
 </p>
 
 Adjacency and distance matrices were first calculated based on the provided Shapefile, then refactored using the clusters. Trips in OD matrices were summed per time step. The result was a 10x10 Tensor.
