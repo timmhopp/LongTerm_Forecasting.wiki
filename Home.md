@@ -150,12 +150,7 @@ To train the model for OD traffic flow prediction, the Negative Binomial negativ
 For an observed count $y$, the NB-NLL is
 
 $$
-\mathcal{L}_{NB} =
--\log \Gamma(y+r)
-+ \log \Gamma(r)
-+ \log \Gamma(y+1)
-- r \log\left(\frac{r}{r+\mu}\right)
-- y \log\left(\frac{\mu}{r+\mu}\right)
+\mathcal{L}_{NB} = -\log \Gamma(y+r) + \log \Gamma(r) + \log \Gamma(y+1) - r \log\left(\frac{r}{r+\mu}\right) - y \log\left(\frac{\mu}{r+\mu}\right)
 $$
 
 with prediction $\mu > 0$ and dispersion $r > 0$.
