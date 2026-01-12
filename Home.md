@@ -63,9 +63,9 @@ with learnable weights $\boldsymbol{W}_1 \in \mathbb{R}^{(2H)\times (n+1)H}$ and
 
 $z_2 = \boldsymbol{W}_2 z_1^{\text{ReLU}} + b_2$
 
-With learnable weights $\boldsymbol{W}_2$ of shape $\mathbb{R}^{(N\cdot N) \times (2H)}$ and bias $b_2 \in \mathbb{R}^{N\cdot N}$, the result is a flattened $N\times N$-shaped OD matrix. By applying reshape, the resulting $Z_{OD}=reshape(z_2) \in \mathbb{R}^{N\times N}$ is transformed into the original matrix shape.  
-To capture local spatial interactions and apply smoothness, a 3x3 convolution kernel is applied on the derived matrix. This helps to capture additional local spatial correlations and smoother OD predictions. A 3x3 kernel is the minimal possible kernel size to capture spatial information on a local level. It was started with a padding factor of $1$ to retain the structure of the matrix $N\times N$. Applying the kernel returns a prediction matrix $\hat{Y}^{conv}\in \mathbb{R}^{N\times N}$.\newline
-To enforce non-negative values, $Softplus(x) = \log(1+e^x)$ was applied to $\hat{Y}^{conv}$. The resulting $\hat{Y}\in \mathbb{R}^{N\times N}$ is the predicted $OD_{t+1}$ and final output of the model.
+With learnable weights $\boldsymbol{W}_2$ of shape $\mathbb{R}^{(N\cdot N) \times (2H)}$ and bias $b_2 \in \mathbb{R}^{N\cdot N}$, the result is a flattened $ N \times N $ -shaped OD matrix. By applying reshape, the resulting $ Z_{OD}=reshape(z_2) \in \mathbb{R}^{N \times N} $ is transformed into the original matrix shape.  
+To capture local spatial interactions and apply smoothness, a 3x3 convolution kernel is applied on the derived matrix. This helps to capture additional local spatial correlations and smoother OD predictions. A 3x3 kernel is the minimal possible kernel size to capture spatial information on a local level. It was started with a padding factor of $1$ to retain the structure of the matrix $N\times N$. Applying the kernel returns a prediction matrix $ \hat{Y}^{conv}\in \mathbb{R}^{N\times N} $.\newline
+To enforce non-negative values, $ Softplus(x) = \log(1+e^x) $ was applied to $\hat{Y}^{conv}$. The resulting $ \hat{Y} \in \mathbb{R}^{N \times N} $ is the predicted $ OD_{t+1} $ and final output of the model.
 
 ## Loss Function
 
@@ -76,6 +76,12 @@ $\mathcal{L}_{NB} = -\log \Gamma(y+r) + \log \Gamma(r)+ \log \Gamma(y+1)-r\log(\
 
 for a traffic prediction $\mu >0$ and a fixed dispersion parameter $r>0$. Gamma ($\Gamma$) terms originate from the combinatorial normalization of the distribution, while the terms $r\log(\cdot)$ and $y\log(\cdot)$ directly involve the model’s prediction and determine how well the predicted mean explains the observed count.
 For  backpropagation, the gradient is calculated via automatic differentiation and flows backwards through the model to refine learned weights and biases, enforcing statistical consistency and improving traffic predictions. 
+
+The dispersion parameter is adapted to progressively reduce variance and remove noise in predictions. The loss function directly models overdispersion and trains the model on matching the true value as well as uncertainty. Gradually, the distribution is smoothened:
+
+
+![](https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/distribution.png)
+
 
 # Experiments
 
