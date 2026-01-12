@@ -25,226 +25,147 @@ The Long-Term Branch receives the spatial encodings from the GAT and aggregates 
 
 ## Temporal Attention
 
-After processing the data windows, both the LSTM and GRU return temporal sequences  
+After processing the data windows, both the LSTM and GRU return temporal sequences 
 
+$$
+\{\\{h_\tau\}\\}_{\tau=1}^{T}
+$$
 
+containing hidden states
 
-\[
-\{h_\tau\}_{\tau=1}^{T}
-\]
-
-
-
-containing hidden states for  
-
-
-
-\[
+$$
 h_\tau \in \mathbb{R}^H
-\]
+$$
 
+with
 
-
-with  
-
-
-
-\[
+$$
 \tau = t - W_{\text{long/short}} + 1,\ldots,t.
-\]
+$$
 
+To identify the most relevant information on temporal changes and reduce noise, temporal attention is calculated by assigning learnable weights to hidden states. Each $h_\tau$ is projected into attention space via
 
-
-To identify the most relevant information on temporal changes and reduce noise, temporal attention is calculated by assigning learnable weights to hidden states. Each \(h_\tau\) is projected into attention space via
-
-
-
-\[
+$$
 u_\tau = \tanh(W_h h_\tau + b_h) \in \mathbb{R}^H
-\]
+$$
 
+where $W_h$ are the learnable weights to identify importance. Bias is denoted as $b_h$. Hidden state relevance is then measured by calculating a temporal attention score by multiplying $u_\tau$ with a transposed learnable attention vector $v^\top$:
 
-
-where \(W_h\) are the learnable weights to identify importance. Bias is denoted as \(b_h\). Hidden state relevance is then measured by calculating a temporal attention score by multiplying \(u_\tau\) with a transposed learnable attention vector \(v^\top\):
-
-
-
-\[
+$$
 e_\tau = v^\top u_\tau \in \mathbb{R}
-\]
-
-
+$$
 
 Attention scores are then normalized by
 
-
-
-\[
+$$
 \alpha_\tau = \frac{\exp(e_\tau)}{\sum_{k=1}^{T} \exp(e_k)} \in \mathbb{R}
-\]
+$$
 
+and context vectors are calculated and returned as
 
-
-and context vectors calculated and returned as
-
-
-
-\[
+$$
 c = \sum_{\tau=1}^{T} \alpha_\tau h_\tau \in \mathbb{R}^H
-\]
+$$
 
+If $n$ short-term modules are used, the context vectors are concatenated as
 
-
-If \(n\) short‑term modules are used, the context vectors are concatenated as
-
-
-
-\[
+$$
 c^{\text{short}} = [c^{\text{short}_0},\ldots,c^{\text{short}_n}] \in \mathbb{R}^{nH}
-\]
+$$
 
+Before passing the learned spatio-temporal patterns to the decoder, long-term and short-term contexts are fused into a single vector
 
-
-Before passing the learned spatio‑temporal patterns to the decoder, long‑term and short‑term contexts are fused into a single vector
-
-
-
-\[
+$$
 c^{\text{fuse}} = [c^{\text{long}}, c^{\text{short}}] \in \mathbb{R}^{(n+1)H}
-\]
-
-
+$$
 
 ---
 
 ## Decoder
 
-https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/decoder.png
+![Decoder](https://github.com/timmhopp/LongTerm_Forecasting/raw/main/figures/decoder.png)
 
-In a first linear projection, \(c^{\text{fuse}}\) is projected into \(\mathbb{R}^{2H}\):
+In a first linear projection, $c^{\text{fuse}}$ is projected into $\mathbb{R}^{2H}$:
 
+$$
+z_1 = W_1 c^{\text{fuse}} + b_1 \in \mathbb{R}^{2H}
+$$
 
+with
 
-\[
-z_1 = W_1\, c^{\text{fuse}} + b_1 \in \mathbb{R}^{2H}
-\]
-
-
-
-with  
-
-
-
-\[
+$$
 W_1 \in \mathbb{R}^{(2H)\times (n+1)H}, \quad b_1 \in \mathbb{R}^{2H}.
-\]
+$$
 
+ReLU introduces non-linearity:
 
-
-ReLU introduces non‑linearity:
-
-
-
-\[
+$$
 z_1^{\text{ReLU}} = \text{ReLU}(z_1)
-\]
+$$
 
+A second linear layer computes
 
+$$
+z_2 = W_2 z_1^{\text{ReLU}} + b_2
+$$
 
-A second linear layer computes:
+with
 
-
-
-\[
-z_2 = W_2\, z_1^{\text{ReLU}} + b_2
-\]
-
-
-
-with  
-
-
-
-\[
+$$
 W_2 \in \mathbb{R}^{(N\cdot N) \times (2H)}, \quad b_2 \in \mathbb{R}^{N\cdot N}.
-\]
+$$
 
+Reshaping yields an OD matrix
 
-
-Reshaping yields an OD matrix:
-
-
-
-\[
+$$
 Z_{OD} = \text{reshape}(z_2) \in \mathbb{R}^{N \times N}
-\]
+$$
 
+A $3 \times 3$ convolution kernel with padding 1 is applied:
 
-
-A 3×3 convolution kernel with padding 1 is applied:
-
-
-
-\[
+$$
 \hat{Y}^{\text{conv}} \in \mathbb{R}^{N \times N}
-\]
+$$
 
+Softplus enforces non-negative values:
 
-
-Softplus enforces non‑negativity:
-
-
-
-\[
+$$
 \text{Softplus}(x) = \log(1 + e^x)
-\]
+$$
 
+The final prediction is
 
-
-The final prediction is:
-
-
-
-\[
+$$
 \hat{Y} \in \mathbb{R}^{N \times N}
-\]
+$$
 
-
-
-representing \(OD_{t+1}\).
+representing $OD_{t+1}$.
 
 ---
 
 ## Loss Function
 
-To train the model for OD traffic flow prediction, the Negative Binomial negative log‑likelihood (NB‑NLL) loss is used. OD traffic consists of non‑negative integer counts and shows strong overdispersion, making the Negative Binomial distribution appropriate.
+To train the model for OD traffic flow prediction, the Negative Binomial negative log-likelihood (NB-NLL) loss is used. OD traffic consists of non-negative integer counts and shows strong overdispersion, making the Negative Binomial distribution appropriate.
 
-For an observed count \(y\), the NB‑NLL is:
+For an observed count $y$, the NB-NLL is
 
-
-
-\[
+$$
 \mathcal{L}_{NB} =
 -\log \Gamma(y+r)
 + \log \Gamma(r)
 + \log \Gamma(y+1)
 - r \log\left(\frac{r}{r+\mu}\right)
 - y \log\left(\frac{\mu}{r+\mu}\right)
-\]
+$$
 
+with prediction $\mu > 0$ and dispersion $r > 0$.
 
-
-with prediction \(\mu > 0\) and dispersion \(r > 0\).
-
-Gamma terms come from the distribution’s normalization; the log‑ratio terms measure how well the predicted mean explains the observed count.
-
-Gradients flow through the model via automatic differentiation, refining weights and biases.
+Gamma terms come from the distribution's normalization; the log-ratio terms measure how well the predicted mean explains the observed count.
 
 The dispersion parameter is adapted to progressively reduce variance and remove noise. The loss models overdispersion and trains the model to match both the true value and its uncertainty.
 
-Distribution smoothing over training:
+![Distribution](https://github.com/timmhopp/LongTerm_Forecasting/raw/main/figures/distribution.png)
 
-https://github.com/timmhopp/LongTerm_Forecasting/blob/main/figures/distribution.png
 
 # Experiments
 
